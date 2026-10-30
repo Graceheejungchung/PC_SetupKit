@@ -1,0 +1,124 @@
+# PC_Setup.ps1 - PC name = install year (2 digits) + CPU (i5/i7/...) + RAM (GB) + "g"
+# Renames the computer (asks for admin) and sets a black spec wallpaper.
+# Keep this file ASCII only (Windows PowerShell 5.1 reads it as ANSI).
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+
+$cs  = Get-CimInstance Win32_ComputerSystem
+$os  = Get-CimInstance Win32_OperatingSystem
+$cpuName = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
+$gpuName = (Get-CimInstance Win32_VideoController | Select-Object -First 1).Name
+$diskBytes = (Get-CimInstance Win32_DiskDrive | Measure-Object Size -Sum).Sum
+
+# ---- build the name -------------------------------------------------------
+$yy = $os.InstallDate.ToString('yy')
+
+$cpuCode = 'pc'
+if     ($cpuName -match 'Core\(TM\)\s+Ultra\s+([3579])') { $cpuCode = 'u' + $Matches[1] }
+elseif ($cpuName -match 'Core\(TM\)\s+(i[3579])')        { $cpuCode = $Matches[1] }
+elseif ($cpuName -match 'Ryzen\s+(?:AI\s+)?([3579])')    { $cpuCode = 'r' + $Matches[1] }
+elseif ($cpuName -match 'Celeron|Pentium')               { $cpuCode = 'cp' }
+
+$ramGB = [math]::Round($cs.TotalPhysicalMemory / 1GB)
+$baseName = ("{0}{1}{2}g" -f $yy, $cpuCode, $ramGB).ToLower()
+
+$curName = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -ErrorAction SilentlyContinue).Hostname
+if (-not $curName) { $curName = [System.Net.Dns]::GetHostName() }
+
+Write-Host ""
+Write-Host "  Current name : $curName"
+Write-Host "  OS installed : $($os.InstallDate.ToString('yyyy-MM-dd'))"
+Write-Host "  CPU          : $cpuName"
+Write-Host "  RAM          : $ramGB GB"
+Write-Host "  New name     : $baseName"
+Write-Host ""
+Write-Host "  If several PCs on the same network would get the same name,"
+Write-Host "  add a number (example: 2 -> $baseName-2)."
+$suf = (Read-Host "  Number to add (blank = none)").Trim()
+if ($suf -notmatch '^[A-Za-z0-9]*$') { Write-Host "  Letters/digits only. Ignored."; $suf = '' }
+$newName = $baseName
+if ($suf) { $newName = "$baseName-$suf" }
+
+# ---- rename (needs admin) -------------------------------------------------
+$renamed = $false
+if ($curName -cne $newName) {
+    $ans = Read-Host "  Rename this PC to '$newName'? (Y/N)"
+    if ($ans -match '^[Yy]') {
+        try {
+            $cmd = "Rename-Computer -NewName '$newName' -Force -ErrorAction Stop"
+            $p = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList '-NoProfile', '-Command', $cmd
+            if ($p.ExitCode -eq 0) { $renamed = $true; Write-Host "  Rename done. Restart needed." }
+            else { Write-Host "  Rename failed (exit $($p.ExitCode))." }
+        } catch { Write-Host "  Rename cancelled or failed: $($_.Exception.Message)" }
+    } else { Write-Host "  Rename skipped." }
+} else { Write-Host "  Name already '$newName'." }
+
+# the wallpaper shows the new name only if the rename went through (or was already set)
+$showName = $curName
+if ($renamed -or $curName -ceq $newName) { $showName = $newName }
+
+# ---- wallpaper ------------------------------------------------------------
+$cpuShort = ($cpuName -replace '\(R\)|\(TM\)', '' -replace '@.*$', '' -replace '\s+', ' ').Trim()
+$gpuShort = ($gpuName -replace '\(R\)|\(TM\)', '' -replace '\s+', ' ').Trim()
+$diskGB = $diskBytes / 1e9
+if ($diskGB -ge 900) { $diskText = ("{0:0.#} TB" -f ($diskGB / 1000)) } else { $diskText = ("{0:0} GB" -f $diskGB) }
+$osText = ($os.Caption -replace 'Microsoft ', '').Trim()
+$ip = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPAddress -notmatch '^(127|169\.254)' } |
+    Select-Object -First 1).IPAddress
+$model = $cs.Model -replace '\s*PCI Desktop PC', ''
+if ($model -notlike "$($cs.Manufacturer)*") { $model = "$($cs.Manufacturer) $model" }
+$dot = [string][char]0x00B7
+
+$lines = @($model.Trim(), $cpuShort, "$ramGB GB RAM   $dot   $diskText", $gpuShort, $osText)
+if ($ip) { $lines += "IP  $ip" }
+
+$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$W = $b.Width; $H = $b.Height
+$bmp = New-Object System.Drawing.Bitmap $W, $H
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.SmoothingMode = 'AntiAlias'
+$g.TextRenderingHint = 'AntiAliasGridFit'
+$g.Clear([System.Drawing.Color]::Black)
+
+$gold  = [System.Drawing.Color]::FromArgb(201, 169, 110)
+$white = [System.Drawing.Color]::FromArgb(245, 245, 245)
+$gray  = [System.Drawing.Color]::FromArgb(160, 160, 165)
+$fBig   = New-Object System.Drawing.Font('Segoe UI Light', ($H * 0.085), [System.Drawing.FontStyle]::Regular, 'Pixel')
+$fSmall = New-Object System.Drawing.Font('Segoe UI', ($H * 0.024), [System.Drawing.FontStyle]::Regular, 'Pixel')
+
+$right = New-Object System.Drawing.StringFormat
+$right.Alignment = 'Far'
+$x = $W * 0.94
+$bigH = $fBig.Height
+$lineH = $fSmall.Height * 1.35
+$blockH = $bigH + ($H * 0.03) + ($lines.Count * $lineH)
+$y = ($H - $blockH) / 2
+
+$g.DrawString($showName, $fBig, (New-Object System.Drawing.SolidBrush $white), $x, $y, $right)
+$y += $bigH + ($H * 0.008)
+$pen = New-Object System.Drawing.Pen $gold, ([math]::Max(2, $H * 0.002))
+$g.DrawLine($pen, $x - ($W * 0.12), $y, $x, $y)
+$y += $H * 0.022
+foreach ($l in $lines) {
+    $g.DrawString($l, $fSmall, (New-Object System.Drawing.SolidBrush $gray), $x, $y, $right)
+    $y += $lineH
+}
+$g.Dispose()
+
+$path = Join-Path (Join-Path $env:USERPROFILE 'Pictures') 'pc_info_wallpaper.png'
+$bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+$bmp.Dispose()
+
+Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name WallpaperStyle -Value '10'
+Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name TileWallpaper -Value '0'
+Add-Type @"
+using System.Runtime.InteropServices;
+public class Wall { [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int SystemParametersInfo(int a, int b, string c, int d); }
+"@
+[Wall]::SystemParametersInfo(20, 0, $path, 3) | Out-Null
+Write-Host "  Wallpaper set: $path"
+
+if ($renamed) {
+    $r = Read-Host "  Restart now to apply the new name? (Y/N)"
+    if ($r -match '^[Yy]') { shutdown /r /t 5 }
+}
