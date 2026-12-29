@@ -105,6 +105,41 @@ if ($curName -cne $newName) {
 $showName = $curName
 if ($renamed -or $curName -ceq $newName) { $showName = $newName }
 
+# ---- wallpaper color (saved in config.json next to this script) ------------
+$palette = @(
+    @{ n = 'Deep navy';  c = @(22, 32, 54) },
+    @{ n = 'Slate';      c = @(44, 54, 70) },
+    @{ n = 'Forest';     c = @(26, 46, 40) },
+    @{ n = 'Teal';       c = @(21, 48, 54) },
+    @{ n = 'Plum';       c = @(44, 34, 56) },
+    @{ n = 'Warm gray';  c = @(56, 54, 52) },
+    @{ n = 'Burgundy';   c = @(58, 32, 38) },
+    @{ n = 'Black';      c = @(0, 0, 0) }
+)
+$cfgPath = Join-Path $PSScriptRoot 'config.json'
+$cfg = New-Object psobject
+if (Test-Path $cfgPath) { try { $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json } catch {} }
+$bgRgb = $palette[0].c; $bgName = $palette[0].n
+if ($cfg.PSObject.Properties['color'] -and $cfg.color -match '^#?([0-9A-Fa-f]{6})$') {
+    $hx = $Matches[1]
+    $bgRgb = @([Convert]::ToInt32($hx.Substring(0, 2), 16), [Convert]::ToInt32($hx.Substring(2, 2), 16), [Convert]::ToInt32($hx.Substring(4, 2), 16))
+    $bgName = "#$hx"
+}
+Write-Host ""
+Write-Host "  Wallpaper color (current: $bgName):"
+for ($i = 0; $i -lt $palette.Count; $i++) { Write-Host ("    {0}) {1}" -f ($i + 1), $palette[$i].n) }
+$pick = (Read-Host "  Number, or #RRGGBB (blank = keep current)").Trim()
+if ($pick -match '^[1-8]$') { $bgRgb = $palette[[int]$pick - 1].c; $bgName = $palette[[int]$pick - 1].n }
+elseif ($pick -match '^#?([0-9A-Fa-f]{6})$') {
+    $hx = $Matches[1]
+    $bgRgb = @([Convert]::ToInt32($hx.Substring(0, 2), 16), [Convert]::ToInt32($hx.Substring(2, 2), 16), [Convert]::ToInt32($hx.Substring(4, 2), 16))
+    $bgName = "#$hx"
+}
+elseif ($pick) { Write-Host "  Not recognized. Keeping $bgName." }
+$bgHex = '{0:X2}{1:X2}{2:X2}' -f $bgRgb[0], $bgRgb[1], $bgRgb[2]
+$cfg | Add-Member -NotePropertyName color -NotePropertyValue $bgHex -Force
+try { $cfg | ConvertTo-Json | Set-Content $cfgPath -Encoding ASCII } catch { Write-Host "  (Could not save color: $($_.Exception.Message))" }
+
 # ---- wallpaper ------------------------------------------------------------
 $cpuShort = ($cpuName -replace '\(R\)|\(TM\)', '' -replace '@.*$', '' -replace '\s+', ' ').Trim()
 $gpuShort = ($gpuName -replace '\(R\)|\(TM\)', '' -replace '\s+', ' ').Trim()
@@ -127,11 +162,11 @@ $bmp = New-Object System.Drawing.Bitmap $W, $H
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.SmoothingMode = 'AntiAlias'
 $g.TextRenderingHint = 'AntiAliasGridFit'
-$g.Clear([System.Drawing.Color]::Black)
+$g.Clear([System.Drawing.Color]::FromArgb($bgRgb[0], $bgRgb[1], $bgRgb[2]))
 
 $gold  = [System.Drawing.Color]::FromArgb(201, 169, 110)
 $white = [System.Drawing.Color]::FromArgb(245, 245, 245)
-$gray  = [System.Drawing.Color]::FromArgb(160, 160, 165)
+$gray  = [System.Drawing.Color]::FromArgb(185, 188, 195)
 $fBig   = New-Object System.Drawing.Font('Segoe UI Light', ($H * 0.085), [System.Drawing.FontStyle]::Regular, 'Pixel')
 $fSmall = New-Object System.Drawing.Font('Segoe UI', ($H * 0.024), [System.Drawing.FontStyle]::Regular, 'Pixel')
 
