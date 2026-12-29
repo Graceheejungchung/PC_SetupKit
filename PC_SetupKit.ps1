@@ -1,7 +1,6 @@
 ﻿# PC_SetupKit.ps1 - main window (UTF-8 with BOM; keep the BOM).
 param([string]$ScreenshotDir)
 . (Join-Path $PSScriptRoot 'Kit_Core.ps1')
-$UI = [System.Windows.Forms]
 $font = New-Object System.Drawing.Font('Malgun Gothic', 9)
 $bold = New-Object System.Drawing.Font('Malgun Gothic', 9, [System.Drawing.FontStyle]::Bold)
 
@@ -21,7 +20,7 @@ if (-not $ScreenshotDir) {
         if ($upd) {
             $go = ($mode -eq 'auto')
             if (-not $go) {
-                $a = $UI::MessageBox::Show("새 버전이 있습니다: $($upd.label)`r`n지금 업데이트할까요?", 'PC_SetupKit 업데이트', 'YesNo', 'Question')
+                $a = [System.Windows.Forms.MessageBox]::Show("새 버전이 있습니다: $($upd.label)`r`n지금 업데이트할까요?", 'PC_SetupKit 업데이트', 'YesNo', 'Question')
                 $go = ($a -eq 'Yes')
             }
             if ($go) {
@@ -29,7 +28,7 @@ if (-not $ScreenshotDir) {
                     Install-KitUpdate $upd $PSScriptRoot
                     Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', (Join-Path $PSScriptRoot 'PC_SetupKit.ps1')
                     return
-                } catch { $UI::MessageBox::Show("업데이트 실패: $($_.Exception.Message)", 'PC_SetupKit', 'OK', 'Warning') | Out-Null }
+                } catch { [System.Windows.Forms.MessageBox]::Show("업데이트 실패: $($_.Exception.Message)", 'PC_SetupKit', 'OK', 'Warning') | Out-Null }
             }
         }
     }
@@ -40,7 +39,7 @@ $clues = Get-KitYearClues $info
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'PC이름짓기 및 환경조성'
-$form.Size = New-Object System.Drawing.Size(820, 700)
+$form.Size = New-Object System.Drawing.Size(820, 770)
 $form.StartPosition = 'CenterScreen'; $form.Font = $font
 $ver = Get-KitVersion
 $status = New-Object System.Windows.Forms.StatusStrip
@@ -78,7 +77,7 @@ $cbPrefix.Text = [string](Get-KitValue 'prefix' '')
 $txBase = New-Ctl TextBox $null 172 46 170 24; $txBase.ReadOnly = $true
 $txSuffix = New-Ctl TextBox $null 352 46 100 24; $txSuffix.Text = [string](Get-KitValue 'suffix' '')
 $gName.Controls.AddRange(@($cbPrefix, $txBase, $txSuffix))
-$gName.Controls.Add((New-Ctl Label '예: 접두어 OSC-  +  20i764g  +  접미어 -2  →  OSC-20i764g-2' 462 48 300 20))
+$gName.Controls.Add((New-Ctl Label '예: OSC- + 20i764g + -2 → OSC-20i764g-2' 462 48 300 20))
 $ckDirect = New-Ctl CheckBox '이름을 직접 입력' 12 78 150 22
 $txFinal = New-Ctl TextBox $null 172 76 280 24; $txFinal.ReadOnly = $true
 $lbValid = New-Ctl Label '' 462 78 300 40; $lbValid.ForeColor = [System.Drawing.Color]::Firebrick
@@ -99,9 +98,9 @@ $script:bgRgb = $script:KitPalette[0].c
 $saved = ConvertFrom-KitHex ([string](Get-KitValue 'color' ''))
 if ($saved) { $script:bgRgb = $saved; $cbColor.SelectedIndex = -1; $cbColor.Text = '저장된 색' }
 else { $cbColor.SelectedIndex = 0 }
-$pic = New-Object System.Windows.Forms.PictureBox; $pic.Location = New-Object System.Drawing.Point(190, 22); $pic.Size = New-Object System.Drawing.Size(320, 160)
+$pic = New-Object System.Windows.Forms.PictureBox; $pic.Location = New-Object System.Drawing.Point(190, 22); $pic.Size = New-Object System.Drawing.Size(284, 160)
 $pic.SizeMode = 'Zoom'; $pic.BorderStyle = 'FixedSingle'; $gWall.Controls.Add($pic)
-$gWall.Controls.Add((New-Ctl Label '(미리보기)' 520 24 100 20))
+$gWall.Controls.Add((New-Ctl Label '(미리보기)' 484 24 100 20))
 $t1.Controls.Add($gWall)
 
 $btnRename = New-Ctl Button '이름 변경 적용 (관리자 권한)' 10 566 250 36
@@ -109,7 +108,7 @@ $btnWall   = New-Ctl Button '바탕화면 적용' 270 566 160 36
 $btnBoth   = New-Ctl Button '둘 다 적용' 440 566 160 36
 $btnRename.Font = $bold; $btnWall.Font = $bold; $btnBoth.Font = $bold
 $t1.Controls.AddRange(@($btnRename, $btnWall, $btnBoth))
-$txLog1 = New-Ctl TextBox $null 10 608 770 40; $txLog1.Multiline = $true; $txLog1.ReadOnly = $true; $txLog1.ScrollBars = 'Vertical'
+$txLog1 = New-Ctl TextBox $null 10 608 770 60; $txLog1.Multiline = $true; $txLog1.ReadOnly = $true; $txLog1.ScrollBars = 'Vertical'
 $t1.Controls.Add($txLog1)
 
 function Get-FinalName {
@@ -149,7 +148,7 @@ function Save-NameSettings {
 function Invoke-Rename {
     $nm = Get-FinalName
     if ($nm -ceq $info.CurrentName) { Add-Log $txLog1 "이미 '$nm' 입니다."; return $true }
-    $a = $UI::MessageBox::Show("이 PC의 이름을 '$nm' (으)로 바꿀까요?`r`n`r`n병원 네트워크 등에서 PC 이름으로 접근 권한을 등록했다면 변경 후 접속이 막힐 수 있습니다.`r`n변경은 재부팅 후 적용됩니다.", '이름 변경', 'YesNo', 'Question')
+    $a = [System.Windows.Forms.MessageBox]::Show("이 PC의 이름을 '$nm' (으)로 바꿀까요?`r`n`r`n병원 네트워크 등에서 PC 이름으로 접근 권한을 등록했다면 변경 후 접속이 막힐 수 있습니다.`r`n변경은 재부팅 후 적용됩니다.", '이름 변경', 'YesNo', 'Question')
     if ($a -ne 'Yes') { Add-Log $txLog1 '이름 변경을 취소했습니다.'; return $false }
     try {
         $code = Rename-KitPc $nm
@@ -213,8 +212,8 @@ $lbScan = New-Ctl Label '' 10 546 770 22; $lbScan.Font = $bold; $t3.Controls.Add
 $btnBrowse3.Add_Click({ $d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -eq 'OK') { $txRoot.Text = $d.SelectedPath } })
 $btnScan.Add_Click({
     $root = $txRoot.Text.Trim().Trim('"')
-    if (-not $root -or -not (Test-Path $root)) { $UI::MessageBox::Show('폴더를 찾을 수 없습니다.', '백업 점검') | Out-Null; return }
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $UI::MessageBox::Show('git이 없습니다. "개발 환경" 탭에서 먼저 설치하세요.', '백업 점검') | Out-Null; return }
+    if (-not $root -or -not (Test-Path $root)) { [System.Windows.Forms.MessageBox]::Show('폴더를 찾을 수 없습니다.', '백업 점검') | Out-Null; return }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { [System.Windows.Forms.MessageBox]::Show('git이 없습니다. "개발 환경" 탭에서 먼저 설치하세요.', '백업 점검') | Out-Null; return }
     Set-KitValue 'workRoot' $root
     $lv.Items.Clear(); $lbScan.Text = '점검 중...'; [System.Windows.Forms.Application]::DoEvents()
     $repos = Find-KitRepos $root; $warn = 0
@@ -237,8 +236,8 @@ $lbHook = New-Ctl Label '' 12 70 300 24; $lbHook.Font = $bold
 $btnHookOn = New-Ctl Button '켜기' 12 100 120 32; $btnHookOff = New-Ctl Button '끄기' 142 100 120 32
 $g41.Controls.AddRange(@($lbHook, $btnHookOn, $btnHookOff)); $t4.Controls.Add($g41)
 function Update-HookState { if (Test-AutoPushHook) { $lbHook.Text = '현재: 켜짐' } else { $lbHook.Text = '현재: 꺼짐' } }
-$btnHookOn.Add_Click({ try { Set-AutoPushHook $true; $UI::MessageBox::Show('켰습니다. Claude Code를 다시 시작하면 적용됩니다.', '자동 푸시') | Out-Null } catch { $UI::MessageBox::Show($_.Exception.Message, '자동 푸시') | Out-Null }; Update-HookState })
-$btnHookOff.Add_Click({ try { Set-AutoPushHook $false } catch { $UI::MessageBox::Show($_.Exception.Message, '자동 푸시') | Out-Null }; Update-HookState })
+$btnHookOn.Add_Click({ try { Set-AutoPushHook $true; [System.Windows.Forms.MessageBox]::Show('켰습니다. Claude Code를 다시 시작하면 적용됩니다.', '자동 푸시') | Out-Null } catch { [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, '자동 푸시') | Out-Null }; Update-HookState })
+$btnHookOff.Add_Click({ try { Set-AutoPushHook $false } catch { [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, '자동 푸시') | Out-Null }; Update-HookState })
 Update-HookState
 
 $g42 = New-Ctl GroupBox 'CLAUDE.md 표준 규칙 + NOTES.md 인계 메모 넣기' 10 170 770 250
@@ -251,7 +250,7 @@ $g42.Controls.AddRange(@($txRepo, $btnBrowse4, $ckAll, $btnRules, $txLog4)); $t4
 $btnBrowse4.Add_Click({ $d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -eq 'OK') { $txRepo.Text = $d.SelectedPath } })
 $btnRules.Add_Click({
     $p = $txRepo.Text.Trim().Trim('"')
-    if (-not $p -or -not (Test-Path $p)) { $UI::MessageBox::Show('폴더를 찾을 수 없습니다.', 'CLAUDE.md') | Out-Null; return }
+    if (-not $p -or -not (Test-Path $p)) { [System.Windows.Forms.MessageBox]::Show('폴더를 찾을 수 없습니다.', 'CLAUDE.md') | Out-Null; return }
     $targets = @($p); if ($ckAll.Checked) { $targets = Find-KitRepos $p }
     if ($targets.Count -eq 0) { Add-Log $txLog4 '저장소를 찾지 못했습니다.' }
     foreach ($t in $targets) { Add-Log $txLog4 (Add-KitClaudeRules $t) }
@@ -271,10 +270,10 @@ $t5.Controls.Add((New-Ctl Label "설치된 버전: $ver" 10 170 500 22))
 foreach ($rb in @($rbAsk, $rbAuto, $rbOff)) { $rb.Add_CheckedChanged({ if ($rbAuto.Checked) { Set-KitValue 'update' 'auto' } elseif ($rbOff.Checked) { Set-KitValue 'update' 'off' } else { Set-KitValue 'update' 'ask' } }) }
 $btnCheck.Add_Click({
     $u = Get-KitUpdateInfo
-    if (-not $u) { $UI::MessageBox::Show('최신 버전입니다. (또는 GitHub에 연결할 수 없습니다)', '업데이트') | Out-Null; return }
-    if ($UI::MessageBox::Show("새 버전: $($u.label)`r`n업데이트하고 다시 시작할까요?", '업데이트', 'YesNo') -eq 'Yes') {
+    if (-not $u) { [System.Windows.Forms.MessageBox]::Show('최신 버전입니다. (또는 GitHub에 연결할 수 없습니다)', '업데이트') | Out-Null; return }
+    if ([System.Windows.Forms.MessageBox]::Show("새 버전: $($u.label)`r`n업데이트하고 다시 시작할까요?", '업데이트', 'YesNo') -eq 'Yes') {
         try { Install-KitUpdate $u $PSScriptRoot; Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', (Join-Path $PSScriptRoot 'PC_SetupKit.ps1'); $form.Close() }
-        catch { $UI::MessageBox::Show("업데이트 실패: $($_.Exception.Message)", '업데이트') | Out-Null }
+        catch { [System.Windows.Forms.MessageBox]::Show("업데이트 실패: $($_.Exception.Message)", '업데이트') | Out-Null }
     }
 })
 

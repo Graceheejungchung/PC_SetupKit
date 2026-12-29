@@ -46,7 +46,7 @@ function Get-KitSystemInfo {
     $os = Get-CimInstance Win32_OperatingSystem
     $cpuName = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
     $gpuName = (Get-CimInstance Win32_VideoController | Select-Object -First 1).Name
-    $diskBytes = (Get-CimInstance Win32_DiskDrive | Measure-Object Size -Sum).Sum
+    $diskBytes = (Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -ne 'USB' -and $_.MediaType -notmatch 'Removable' } | Measure-Object Size -Sum).Sum
     $cpuCode = 'pc'
     if     ($cpuName -match 'Core\(TM\)\s+Ultra\s+([3579])') { $cpuCode = 'u' + $Matches[1] }
     elseif ($cpuName -match 'Core\(TM\)\s+(i[3579])')        { $cpuCode = $Matches[1] }
