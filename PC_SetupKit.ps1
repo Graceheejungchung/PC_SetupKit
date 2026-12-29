@@ -179,8 +179,11 @@ $clb = New-Ctl CheckedListBox $null 10 40 500 150; $clb.CheckOnClick = $true; $t
 $btnDevRefresh = New-Ctl Button '상태 새로 고침' 520 40 160 32
 $btnDevInstall = New-Ctl Button '선택 항목 설치' 520 80 160 36; $btnDevInstall.Font = $bold
 $t2.Controls.AddRange(@($btnDevRefresh, $btnDevInstall))
-$txLog2 = New-Ctl TextBox $null 10 200 770 300; $txLog2.Multiline = $true; $txLog2.ReadOnly = $true; $txLog2.ScrollBars = 'Vertical'; $t2.Controls.Add($txLog2)
-$t2.Controls.Add((New-Ctl Label '설치 후에는 새 창을 열어 `gh auth login` 과 `claude` 로 로그인하세요. 일부 설치는 관리자 승인 창이 뜹니다.' 10 510 770 36))
+$lbDev = New-Ctl Label '' 10 200 770 26; $lbDev.Font = New-Object System.Drawing.Font('Malgun Gothic', 11, [System.Drawing.FontStyle]::Bold); $lbDev.TextAlign = 'MiddleLeft'
+$barDev = New-Object System.Windows.Forms.ProgressBar; $barDev.Location = New-Object System.Drawing.Point(10, 230); $barDev.Size = New-Object System.Drawing.Size(770, 14); $barDev.Style = 'Continuous'
+$txLog2 = New-Ctl TextBox $null 10 254 770 240; $txLog2.Multiline = $true; $txLog2.ReadOnly = $true; $txLog2.ScrollBars = 'Vertical'
+$t2.Controls.AddRange(@($lbDev, $barDev, $txLog2))
+$t2.Controls.Add((New-Ctl Label '설치 후에는 새 창을 열어 `gh auth login` 과 `claude` 로 로그인하세요. 일부 설치는 관리자 승인 창이 뜹니다.' 10 504 770 36))
 function Update-DevList {
     $clb.Items.Clear()
     foreach ($t in $script:DevTools) {
@@ -192,17 +195,26 @@ function Update-DevList {
 $btnDevRefresh.Add_Click({ Update-DevList })
 $btnDevInstall.Add_Click({
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Add-Log $txLog2 'winget를 찾을 수 없습니다. Microsoft Store에서 "앱 설치 관리자"를 업데이트하세요.'; return }
-    $btnDevInstall.Enabled = $false
-    for ($i = 0; $i -lt $script:DevTools.Count; $i++) {
-        if (-not $clb.GetItemChecked($i)) { continue }
-        $t = $script:DevTools[$i]
-        if (Test-DevTool $t) { Add-Log $txLog2 "$($t.n): 이미 설치됨"; continue }
-        Add-Log $txLog2 "$($t.n) 설치 중..."
-        $code = Install-DevTool $t
-        if ($code -eq 0) { Add-Log $txLog2 "$($t.n): 완료" } else { Add-Log $txLog2 "$($t.n): 종료 코드 $code (이미 최신이거나 실패했을 수 있음)" }
+    $todo = @(); for ($i = 0; $i -lt $script:DevTools.Count; $i++) { if ($clb.GetItemChecked($i) -and -not (Test-DevTool $script:DevTools[$i])) { $todo += $i } }
+    if ($todo.Count -eq 0) { $lbDev.ForeColor = [System.Drawing.Color]::DimGray; $lbDev.Text = '설치할 항목이 없습니다.'; return }
+    $btnDevInstall.Enabled = $false; $btnDevRefresh.Enabled = $false; $clb.Enabled = $false
+    $txLog2.Clear(); $barDev.Maximum = $todo.Count; $barDev.Value = 0
+    $okCount = 0; $failed = @(); $n = 0
+    foreach ($i in $todo) {
+        $n++; $t = $script:DevTools[$i]
+        $clb.Items[$i] = "$($t.n)   — 설치 중..."
+        $lbDev.ForeColor = [System.Drawing.Color]::FromArgb(0, 103, 192)
+        $lbDev.Text = "[$n/$($todo.Count)] $($t.n) 설치 중입니다. 창을 닫지 마세요."
+        Add-Log $txLog2 "[$n/$($todo.Count)] $($t.n) 설치 시작"
+        $prefix = $lbDev.Text
+        $code = Install-DevTool $t { param($el) $lbDev.Text = ("{0}   (경과 {1:00}:{2:00})" -f $prefix, [int]$el.TotalMinutes, $el.Seconds) }
+        if ($code -eq 0 -or $code -eq -1978335189 -or $code -eq -1978335135) { $okCount++; $clb.Items[$i] = "$($t.n)   — 완료"; Add-Log $txLog2 "    완료" }
+        else { $failed += $t.n; $clb.Items[$i] = "$($t.n)   — 실패 (코드 $code)"; Add-Log $txLog2 "    실패: 종료 코드 $code. 관리자 승인 창에서 '아니오'를 눌렀거나 인터넷 문제일 수 있습니다." }
+        $barDev.Value = $n
     }
-    Update-DevList; Add-Log $txLog2 '끝났습니다. 새 창을 열어야 새 프로그램이 인식됩니다.'
-    $btnDevInstall.Enabled = $true
+    $clb.Enabled = $true; $btnDevRefresh.Enabled = $true; $btnDevInstall.Enabled = $true
+    if ($failed.Count -eq 0) { $lbDev.ForeColor = [System.Drawing.Color]::FromArgb(0, 128, 60); $lbDev.Text = "모두 완료되었습니다 ($okCount개). 새 창을 열어야 새 프로그램이 인식됩니다." }
+    else { $lbDev.ForeColor = [System.Drawing.Color]::Firebrick; $lbDev.Text = "$okCount개 완료, $($failed.Count)개 실패: " + ($failed -join ', ') }
 })
 Update-DevList
 
