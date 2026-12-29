@@ -1,12 +1,12 @@
 ﻿# Install.ps1 - installer wizard for PC_SetupKit (UTF-8 with BOM; keep the BOM).
-param([switch]$Silent, [string]$UpdateMode = 'ask', [string]$ScreenshotDir)
+param([switch]$Silent, [string]$ScreenshotDir)
 $src = $PSScriptRoot
 . (Join-Path $src 'Kit_Core.ps1')
 $target = Join-Path $env:LOCALAPPDATA 'PC_SetupKit'
 $script:KitDir = $target
 $shortcutName = 'PC이름짓기 및 환경조성'
 
-function Invoke-KitInstall([string]$mode, [bool]$makeShortcut, [scriptblock]$Log) {
+function Invoke-KitInstall([bool]$makeShortcut, [scriptblock]$Log) {
     New-Item -ItemType Directory $target -Force | Out-Null
     & $Log "설치 폴더: $target"
     Get-ChildItem $src -File | Where-Object { $_.Extension -in '.ps1', '.bat' -and $_.Name -ne 'Build_Installer.ps1' } | ForEach-Object {
@@ -21,8 +21,7 @@ function Invoke-KitInstall([string]$mode, [bool]$makeShortcut, [scriptblock]$Log
     Remove-Item (Join-Path $desk 'PC Setup.lnk') -Force -ErrorAction SilentlyContinue
     if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
     foreach ($o in $script:ObsoleteFiles) { Remove-Item (Join-Path $target $o) -Force -ErrorAction SilentlyContinue }
-    Set-KitValue 'update' $mode
-    if ($mode -ne 'off') {
+    if ($true) {
         & $Log 'GitHub에서 최신 버전을 확인하는 중...'
         Remove-Item (Join-Path $target 'version.txt') -ErrorAction SilentlyContinue
         $u = Get-KitUpdateInfo
@@ -42,7 +41,7 @@ function Invoke-KitInstall([string]$mode, [bool]$makeShortcut, [scriptblock]$Log
     & $Log '설치가 끝났습니다.'
 }
 
-if ($Silent) { Invoke-KitInstall $UpdateMode $true { param($m) Write-Host $m }; return }
+if ($Silent) { Invoke-KitInstall $true { param($m) Write-Host $m }; return }
 
 # ---------------- wizard ----------------
 $font = New-Object System.Drawing.Font('Malgun Gothic', 9.5)
@@ -64,13 +63,10 @@ function New-Page { $p = New-Object System.Windows.Forms.Panel; $p.Location = Ne
 $p1 = New-Page; $p2 = New-Page; $p3 = New-Page; $p4 = New-Page
 $p1.Controls.Add((New-Ctl Label ("이 프로그램은 여러 PC를 구분하고 작업 환경을 갖추는 데 도움을 줍니다.`r`n`r`n  •  PC 이름 만들기 (연도 + CPU + RAM, 접두어/접미어 지원)`r`n  •  PC 사양을 보여주는 바탕화면 만들기`r`n  •  Claude Code 개발 환경 설치`r`n  •  GitHub 백업 점검, 자동 커밋·푸시`r`n`r`n설치를 계속하려면 [다음]을 누르세요.") 0 10 560 200))
 
-$p2.Controls.Add((New-Ctl Label '업데이트 방식을 고르세요. (나중에 프로그램 안에서 바꿀 수 있습니다)' 0 6 560 22))
-$rbAsk = New-Ctl RadioButton '실행할 때마다 물어보기 (기본)' 10 38 500 24; $rbAsk.Checked = $true
-$rbAuto = New-Ctl RadioButton '자동으로 업데이트' 10 66 500 24
-$rbOff = New-Ctl RadioButton '업데이트하지 않음' 10 94 500 24
-$ckShort = New-Ctl CheckBox '바탕화면에 바로가기 만들기' 10 136 500 24; $ckShort.Checked = $true
-$p2.Controls.AddRange(@($rbAsk, $rbAuto, $rbOff, $ckShort))
-$p2.Controls.Add((New-Ctl Label "설치 위치: $target" 10 180 540 40))
+$p2.Controls.Add((New-Ctl Label '설치 옵션을 확인하세요. 설치할 때 GitHub에서 최신 버전을 받아 적용합니다.' 0 6 560 22))
+$ckShort = New-Ctl CheckBox '바탕화면에 바로가기 만들기' 10 50 500 24; $ckShort.Checked = $true
+$p2.Controls.Add($ckShort)
+$p2.Controls.Add((New-Ctl Label "설치 위치: $target" 10 90 540 40))
 
 $txLog = New-Ctl TextBox $null 0 30 560 190; $txLog.Multiline = $true; $txLog.ReadOnly = $true; $txLog.ScrollBars = 'Vertical'
 $bar = New-Object System.Windows.Forms.ProgressBar; $bar.Location = New-Object System.Drawing.Point(0, 4); $bar.Size = New-Object System.Drawing.Size(560, 20); $bar.Style = 'Marquee'
@@ -98,9 +94,8 @@ $btnNext.Add_Click({
         0 { Show-Page 1 }
         1 {
             Show-Page 2; [System.Windows.Forms.Application]::DoEvents()
-            $mode = 'ask'; if ($rbAuto.Checked) { $mode = 'auto' } elseif ($rbOff.Checked) { $mode = 'off' }
             try {
-                Invoke-KitInstall $mode $ckShort.Checked { param($m) $txLog.AppendText($m + "`r`n"); [System.Windows.Forms.Application]::DoEvents() }
+                Invoke-KitInstall $ckShort.Checked { param($m) $txLog.AppendText($m + "`r`n"); [System.Windows.Forms.Application]::DoEvents() }
                 $script:installed = $true; $lbDone.Text = '설치가 끝났습니다.'
             } catch { $lbDone.Text = '설치 중 문제가 생겼습니다.'; $txLog.AppendText("오류: $($_.Exception.Message)`r`n"); $ckRun.Checked = $false; $ckRun.Enabled = $false }
             $bar.Style = 'Continuous'; $bar.Value = 100

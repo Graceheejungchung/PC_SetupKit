@@ -17,28 +17,6 @@ function New-Ctl($type, $text, $x, $y, $w, $h) {
 }
 function Add-Log($box, [string]$msg) { $box.AppendText($msg + "`r`n") }
 
-# ---------- startup update check ----------
-if (-not $ScreenshotDir) {
-    $mode = Get-KitValue 'update' 'ask'
-    if ($mode -ne 'off') {
-        $upd = Get-KitUpdateInfo
-        if ($upd) {
-            $go = ($mode -eq 'auto')
-            if (-not $go) {
-                $a = $MB.Show("새 버전이 있습니다: $($upd.label)`r`n지금 업데이트할까요?", 'PC_SetupKit 업데이트', 'YesNo', 'Question')
-                $go = ($a -eq 'Yes')
-            }
-            if ($go) {
-                try {
-                    Install-KitUpdate $upd $PSScriptRoot
-                    Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', (Join-Path $PSScriptRoot 'PC_SetupKit.ps1')
-                    return
-                } catch { $MB.Show("업데이트 실패: $($_.Exception.Message)", 'PC_SetupKit', 'OK', 'Warning') | Out-Null }
-            }
-        }
-    }
-}
-
 $info = Get-KitSystemInfo
 $clues = Get-KitYearClues $info
 
@@ -268,18 +246,12 @@ $btnRules.Add_Click({
     foreach ($t in $targets) { Add-Log $txLog4 (Add-KitClaudeRules $t) }
 })
 
-# =============== TAB 5: settings ===============
-$t5 = New-Tab '설정 · 업데이트'
-$g51 = New-Ctl GroupBox 'GitHub 업데이트' 10 10 770 150
-$rbAsk = New-Ctl RadioButton '실행할 때마다 물어보기 (기본)' 14 26 400 22
-$rbAuto = New-Ctl RadioButton '자동으로 업데이트' 14 52 400 22
-$rbOff = New-Ctl RadioButton '업데이트하지 않음' 14 78 400 22
-$g51.Controls.AddRange(@($rbAsk, $rbAuto, $rbOff))
-switch ([string](Get-KitValue 'update' 'ask')) { 'auto' { $rbAuto.Checked = $true } 'off' { $rbOff.Checked = $true } default { $rbAsk.Checked = $true } }
-$btnCheck = New-Ctl Button '지금 업데이트 확인' 14 106 180 32
+# =============== TAB 5: update ===============
+$t5 = New-Tab '업데이트'
+$g51 = New-Ctl GroupBox 'GitHub 업데이트' 10 10 770 120
+$g51.Controls.Add((New-Ctl Label "설치된 버전: $ver" 14 28 500 22))
+$btnCheck = New-Ctl Button '지금 업데이트 확인' 14 60 180 32
 $g51.Controls.Add($btnCheck); $t5.Controls.Add($g51)
-$t5.Controls.Add((New-Ctl Label "설치된 버전: $ver" 10 170 500 22))
-foreach ($rb in @($rbAsk, $rbAuto, $rbOff)) { $rb.Add_CheckedChanged({ if ($rbAuto.Checked) { Set-KitValue 'update' 'auto' } elseif ($rbOff.Checked) { Set-KitValue 'update' 'off' } else { Set-KitValue 'update' 'ask' } }) }
 $btnCheck.Add_Click({
     $u = Get-KitUpdateInfo
     if (-not $u) { $MB.Show('최신 버전입니다. (또는 GitHub에 연결할 수 없습니다)', '업데이트') | Out-Null; return }
