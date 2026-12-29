@@ -53,6 +53,7 @@ function New-Ctl($type, $text, $x, $y, $w, $h) {
 }
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'PC이름짓기 및 환경조성 설치'; $form.ClientSize = New-Object System.Drawing.Size(600, 400)
+Set-KitFront $form
 $form.StartPosition = 'CenterScreen'; $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false; $form.Font = $font
 
 $head = New-Object System.Windows.Forms.Panel; $head.Location = New-Object System.Drawing.Point(0, 0); $head.Size = New-Object System.Drawing.Size(600, 64); $head.BackColor = [System.Drawing.Color]::White
