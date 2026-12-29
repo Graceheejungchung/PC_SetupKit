@@ -13,6 +13,19 @@ public class KitNative {
 [System.Windows.Forms.Application]::EnableVisualStyles()
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:KitDir = $PSScriptRoot
+
+# MessageBox that always appears in front (this app runs without a console window)
+$MB = New-Object psobject
+$MB | Add-Member -MemberType ScriptMethod -Name Show -Value {
+    param([string]$text, [string]$title = '', [string]$buttons = 'OK', [string]$icon = 'None')
+    $o = New-Object System.Windows.Forms.Form
+    $o.TopMost = $true; $o.ShowInTaskbar = $false; $o.StartPosition = 'CenterScreen'; $o.Size = New-Object System.Drawing.Size(1, 1)
+    $o.Show(); $o.Activate()
+    try { return [System.Windows.Forms.MessageBox]::Show($o, $text, $title, $buttons, $icon) } finally { $o.Dispose() }
+}
+function Set-KitFront($form) {
+    $form.Add_Shown({ param($sender, $e) $sender.TopMost = $true; $sender.Activate(); $sender.TopMost = $false })
+}
 $script:KitRepo = 'Graceheejungchung/PC_SetupKit'
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
