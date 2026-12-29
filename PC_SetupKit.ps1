@@ -96,8 +96,14 @@ foreach ($p in $script:KitPalette) { [void]$cbColor.Items.Add($p.n) }
 $gWall.Controls.Add($cbColor)
 $script:bgRgb = $script:KitPalette[0].c
 $saved = ConvertFrom-KitHex ([string](Get-KitValue 'color' ''))
-if ($saved) { $script:bgRgb = $saved; $cbColor.SelectedIndex = -1; $cbColor.Text = '저장된 색' }
-else { $cbColor.SelectedIndex = 0 }
+$cbColor.SelectedIndex = 0
+if ($saved) {
+    $script:bgRgb = $saved
+    $match = -1
+    for ($i = 0; $i -lt $script:KitPalette.Count; $i++) { if (($script:KitPalette[$i].c -join ',') -eq ($saved -join ',')) { $match = $i } }
+    if ($match -ge 0) { $cbColor.SelectedIndex = $match }
+    else { [void]$cbColor.Items.Add('저장된 색'); $cbColor.SelectedIndex = $cbColor.Items.Count - 1 }
+}
 $pic = New-Object System.Windows.Forms.PictureBox; $pic.Location = New-Object System.Drawing.Point(190, 22); $pic.Size = New-Object System.Drawing.Size(284, 160)
 $pic.SizeMode = 'Zoom'; $pic.BorderStyle = 'FixedSingle'; $gWall.Controls.Add($pic)
 $gWall.Controls.Add((New-Ctl Label '(미리보기)' 484 24 100 20))
