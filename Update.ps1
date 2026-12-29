@@ -4,7 +4,7 @@
 param([string]$Mode)
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$repo = 'Graceheejungchung/identifyPC'
+$repo = 'Graceheejungchung/PC_SetupKit'
 $dir  = $PSScriptRoot
 $cfgPath = Join-Path $dir 'config.json'
 $verPath = Join-Path $dir 'version.txt'
@@ -41,10 +41,9 @@ try {
     Invoke-WebRequest $remote.zip -Headers $hdr -OutFile $zip -UseBasicParsing
     Expand-Archive $zip -DestinationPath (Join-Path $tmp 'x') -Force
     $src = Get-ChildItem (Join-Path $tmp 'x') -Directory | Select-Object -First 1
-    foreach ($f in 'PC_Setup.ps1', 'PC_Setup.bat', 'Install.ps1', 'Install.bat') {
-        $p = Join-Path $src.FullName $f
-        if (Test-Path $p) { Copy-Item $p (Join-Path $dir $f) -Force }
-    }
+    $skip = 'Update.ps1', 'Build_Installer.ps1'
+    Get-ChildItem $src.FullName -File | Where-Object { $_.Extension -in '.ps1', '.bat' -and $skip -notcontains $_.Name } |
+        ForEach-Object { Copy-Item $_.FullName (Join-Path $dir $_.Name) -Force }
     $remote.id | Set-Content $verPath -Encoding ASCII
     # Update.ps1 last (this script is running)
     $self = Join-Path $src.FullName 'Update.ps1'
