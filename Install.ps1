@@ -6,6 +6,11 @@ if (Test-Path (Join-Path $src 'VERSION')) { $bundledVer = (Get-Content (Join-Pat
 . (Join-Path $src 'Kit_Core.ps1')
 $target = Join-Path $env:LOCALAPPDATA 'PC_SetupKit'
 $script:KitDir = $target
+if (-not $Silent -and -not $ScreenshotDir) {
+    $script:instance = New-Object System.Threading.Mutex($false, 'Local\PC_SetupKit_Installer')
+    if (-not $script:instance.WaitOne(0)) { return }   # already open: ignore extra double-clicks
+    $script:splash = Show-KitSplash '설치 창을 여는 중입니다...  잠시만 기다려 주세요.'
+}
 
 function Invoke-KitInstall([bool]$makeShortcut, [scriptblock]$Log) {
     New-Item -ItemType Directory $target -Force | Out-Null
@@ -77,7 +82,7 @@ $p4.Controls.AddRange(@($lbDone, $ckRun))
 $btnBack = New-Ctl Button '< 뒤로' 322 390 94 36; $btnNext = New-Ctl Button '다음 >' 422 390 100 36; $btnCancel = New-Ctl Button '취소' 528 390 84 36
 Set-Flat $btnBack $false; Set-Flat $btnNext $true; Set-Flat $btnCancel $false
 $form.Controls.AddRange(@($btnBack, $btnNext, $btnCancel)); $form.AcceptButton = $btnNext
-$pages = @($p1, $p2, $p3, $p4); $titles = '설치를 시작합니다', '설치 옵션', '설치 중', '설치 완료'
+$pages = @($p1, $p2, $p3, $p4); $titles = '설치를 시작합니다', '설치 옵션', '설치 중입니다 (창을 닫지 마세요)', '설치 완료'
 $script:page = 0; $script:installed = $false
 function Show-Page([int]$i) {
     $script:page = $i
@@ -120,4 +125,5 @@ if ($ScreenshotDir) {
     }
     $form.Close(); return
 }
+if ($script:splash) { $script:splash.Close() }
 [void]$form.ShowDialog()
