@@ -1,7 +1,19 @@
 ﻿# PC_SetupKit.ps1 - main window (UTF-8 with BOM; keep the BOM).
 param([string]$ScreenshotDir)
 . (Join-Path $PSScriptRoot 'Kit_Core.ps1')
+if (-not $ScreenshotDir) {
+    $script:instance = New-Object System.Threading.Mutex($false, 'Local\PC_SetupKit_Main')
+    if (-not $script:instance.WaitOne(0)) {
+        # already running: bring the existing window to the front instead of opening another
+        foreach ($pr in Get-Process powershell -ErrorAction SilentlyContinue) {
+            if ($pr.MainWindowTitle -like 'PC이름짓기 및 환경조성*') { [void][KitNative]::ShowWindow($pr.MainWindowHandle, 9); [void][KitNative]::SetForegroundWindow($pr.MainWindowHandle) }
+        }
+        return
+    }
+    $script:splash = Show-KitSplash '시작하는 중입니다...'
+}
 trap {
+    if ($script:splash) { $script:splash.Close() }
     try { [IO.File]::AppendAllText((Join-Path $PSScriptRoot 'error.log'), ("{0} {1}`r`n" -f (Get-Date), ($_ | Out-String))) } catch {}
     $MB.Show("오류가 발생했습니다.`r`n$($_.Exception.Message)`r`n`r`n(기록: $(Join-Path $PSScriptRoot 'error.log'))", 'PC_SetupKit', 'OK', 'Error') | Out-Null
     break
@@ -25,6 +37,7 @@ $ver = Get-KitDisplayVersion
 $form.Text = "PC이름짓기 및 환경조성 v$ver"
 $form.Size = New-Object System.Drawing.Size(820, 770)
 Set-KitFront $form
+Move-KitToPrimary $form
 $form.StartPosition = 'CenterScreen'; $form.Font = $font
 $status = New-Object System.Windows.Forms.StatusStrip
 $sl = New-Object System.Windows.Forms.ToolStripStatusLabel; $sl.Text = "PC_SetupKit v$ver"; [void]$status.Items.Add($sl)
@@ -285,4 +298,5 @@ if ($ScreenshotDir) {
     }
     $form.Close(); return
 }
+if ($script:splash) { $script:splash.Close() }
 [void]$form.ShowDialog()
