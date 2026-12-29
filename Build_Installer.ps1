@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
 $out = Join-Path $src 'PC_SetupKit_Installer.exe'
-$files = 'Install.bat', 'Install.ps1', 'PC_SetupKit.bat', 'PC_SetupKit.ps1', 'PC_Setup.ps1', 'DevSetup.ps1', 'Update.ps1'
+$files = 'Install.bat', 'Install.ps1', 'PC_SetupKit.bat', 'PC_SetupKit.ps1', 'PC_Setup.ps1', 'DevSetup.ps1', 'BackupCheck.ps1', 'AutoPush.ps1', 'HookSetup.ps1', 'ClaudeMdSetup.ps1', 'Update.ps1'
 $sed = Join-Path $env:TEMP 'pcsetup_build.sed'
 
 $fileStrings = @(); $fileList = @()
