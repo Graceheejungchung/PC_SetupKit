@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
 $out = Join-Path $src 'PC_SetupKit_Installer.exe'
-$files = 'Install.bat', 'Install.ps1', 'PC_SetupKit.bat', 'PC_SetupKit.ps1', 'PC_Setup.ps1', 'DevSetup.ps1', 'BackupCheck.ps1', 'AutoPush.ps1', 'HookSetup.ps1', 'ClaudeMdSetup.ps1', 'Update.ps1'
+$files = 'Install.bat', 'Install.ps1', 'Kit_Core.ps1', 'PC_SetupKit.bat', 'PC_SetupKit.ps1', 'AutoPush.ps1'
 $sed = Join-Path $env:TEMP 'pcsetup_build.sed'
 
 $fileStrings = @(); $fileList = @()
@@ -22,7 +22,7 @@ $lines = @(
     ('FILE_COUNT=' + $files.Count),
     'SourceFiles=SourceFiles',
     '[Strings]',
-    "TargetName=$out", 'FriendlyName=PC_SetupKit Installer', 'AppLaunched=cmd /c .\Install.bat',
+    "TargetName=$out", 'FriendlyName=PC_SetupKit Installer', 'AppLaunched=powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\Install.ps1',
     'InstallPrompt=', 'DisplayLicense=', 'FinishMessage=', 'PostInstallCmd=<None>', 'AdminQuietInstCmd=', 'UserQuietInstCmd='
 ) + $fileStrings + @(
     '[SourceFiles]', "SourceFiles0=$src\", '[SourceFiles0]'
