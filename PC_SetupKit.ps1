@@ -21,13 +21,13 @@ $info = Get-KitSystemInfo
 $clues = Get-KitYearClues $info
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'PC이름짓기 및 환경조성'
+$ver = Get-KitDisplayVersion
+$form.Text = "PC이름짓기 및 환경조성 v$ver"
 $form.Size = New-Object System.Drawing.Size(820, 770)
 Set-KitFront $form
 $form.StartPosition = 'CenterScreen'; $form.Font = $font
-$ver = Get-KitVersion
 $status = New-Object System.Windows.Forms.StatusStrip
-$sl = New-Object System.Windows.Forms.ToolStripStatusLabel; $sl.Text = "PC_SetupKit  $ver"; [void]$status.Items.Add($sl)
+$sl = New-Object System.Windows.Forms.ToolStripStatusLabel; $sl.Text = "PC_SetupKit v$ver"; [void]$status.Items.Add($sl)
 $tabs = New-Object System.Windows.Forms.TabControl; $tabs.Dock = 'Fill'; $tabs.Font = $font
 $form.Controls.Add($tabs); $form.Controls.Add($status)
 function New-Tab($title) { $t = New-Object System.Windows.Forms.TabPage; $t.Text = $title; $t.Padding = New-Object System.Windows.Forms.Padding(8); [void]$tabs.TabPages.Add($t); return $t }
@@ -36,7 +36,7 @@ function New-Tab($title) { $t = New-Object System.Windows.Forms.TabPage; $t.Text
 $t1 = New-Tab 'PC 이름 · 바탕화면'
 $gInfo = New-Ctl GroupBox '이 PC 정보' 10 8 770 92
 $gInfo.Controls.Add((New-Ctl Label "모델: $($info.Model)     OS: $($info.OsText)" 12 22 745 20))
-$gInfo.Controls.Add((New-Ctl Label "CPU: $($info.CpuShort)" 12 42 745 20))
+$gInfo.Controls.Add((New-Ctl Label "CPU: $($info.CpuShort)     현재 PC 이름: $($info.CurrentName)" 12 42 745 20))
 $gInfo.Controls.Add((New-Ctl Label "RAM $($info.RamGB) GB   ·   디스크 $($info.DiskText)   ·   모니터 $($info.Resolution)" 12 62 745 20))
 $t1.Controls.Add($gInfo)
 
@@ -53,7 +53,7 @@ $gYear.Controls.Add($cbYear)
 $gYear.Controls.Add((New-Ctl Label '실제 구매 연도와 다르면 직접 입력하세요.' 510 78 250 32))
 $t1.Controls.Add($gYear)
 
-$gName = New-Ctl GroupBox '이름 만들기' 10 230 770 128
+$gName = New-Ctl GroupBox '이름 만들기' 10 230 770 120
 $gName.Controls.Add((New-Ctl Label '접두어' 12 24 80 20)); $gName.Controls.Add((New-Ctl Label '기본 이름(자동)' 172 24 140 20)); $gName.Controls.Add((New-Ctl Label '접미어' 352 24 80 20))
 $cbPrefix = New-Ctl ComboBox $null 12 46 150 24
 foreach ($p in '', 'OSC-', 'OSC') { [void]$cbPrefix.Items.Add($p) }
@@ -63,13 +63,12 @@ $txSuffix = New-Ctl TextBox $null 352 46 100 24; $txSuffix.Text = [string](Get-K
 $gName.Controls.AddRange(@($cbPrefix, $txBase, $txSuffix))
 $gName.Controls.Add((New-Ctl Label '예: OSC- + 20i764g + -2 → OSC-20i764g-2' 462 48 300 20))
 $ckDirect = New-Ctl CheckBox '이름을 직접 입력' 12 78 150 22
-$txFinal = New-Ctl TextBox $null 172 76 280 24; $txFinal.ReadOnly = $true
+$txFinal = New-Ctl TextBox $null 172 74 280 30; $txFinal.ReadOnly = $true; $txFinal.Font = New-Object System.Drawing.Font('Malgun Gothic', 12, [System.Drawing.FontStyle]::Bold)
 $lbValid = New-Ctl Label '' 462 78 300 40; $lbValid.ForeColor = [System.Drawing.Color]::Firebrick
 $gName.Controls.AddRange(@($ckDirect, $txFinal, $lbValid))
-$gName.Controls.Add((New-Ctl Label "현재 이름: $($info.CurrentName)" 12 104 440 20))
 $t1.Controls.Add($gName)
 
-$gWall = New-Ctl GroupBox '바탕화면' 10 364 770 190
+$gWall = New-Ctl GroupBox '바탕화면 (미리보기)' 10 364 770 190
 $gWall.Controls.Add((New-Ctl Label '상단 라벨 (예: PC 1)' 12 24 150 20))
 $txLabel = New-Ctl TextBox $null 12 46 150 24; $txLabel.Text = [string](Get-KitValue 'label' '')
 $gWall.Controls.Add($txLabel)
@@ -90,7 +89,6 @@ if ($saved) {
 }
 $pic = New-Object System.Windows.Forms.PictureBox; $pic.Location = New-Object System.Drawing.Point(190, 22); $pic.Size = New-Object System.Drawing.Size(284, 160)
 $pic.SizeMode = 'Zoom'; $pic.BorderStyle = 'FixedSingle'; $gWall.Controls.Add($pic)
-$gWall.Controls.Add((New-Ctl Label '(미리보기)' 484 24 100 20))
 $t1.Controls.Add($gWall)
 
 $btnRename = New-Ctl Button '이름 변경 적용 (관리자 권한)' 10 566 250 36
@@ -246,10 +244,22 @@ $btnRules.Add_Click({
     foreach ($t in $targets) { Add-Log $txLog4 (Add-KitClaudeRules $t) }
 })
 
+$g43 = New-Ctl GroupBox '공통 스킬: 버전 표시 · 배포 규칙 (모든 프로젝트에 적용)' 10 430 770 130
+$g43.Controls.Add((New-Ctl Label '이 PC의 Claude Code가 모든 프로젝트에서 "버전을 아이콘, 파일 이름, 창 제목, 화면에 표시하고 옛 버전을 정리하는" 규칙을 따르게 합니다.' 12 24 745 40))
+$lbSkill = New-Ctl Label '' 12 70 400 22; $lbSkill.Font = $bold
+$btnSkill = New-Ctl Button '설치 / 갱신' 12 94 140 30
+$g43.Controls.AddRange(@($lbSkill, $btnSkill)); $t4.Controls.Add($g43)
+function Update-SkillState { if (Test-KitSkill) { $lbSkill.Text = '현재: 설치됨' } else { $lbSkill.Text = '현재: 설치 안 됨' } }
+$btnSkill.Add_Click({ try { $p = Install-KitSkill; $MB.Show("설치했습니다.``
+$p``
+``
+Claude Code를 다시 시작하면 적용됩니다.", '공통 스킬') | Out-Null } catch { $MB.Show($_.Exception.Message, '공통 스킬') | Out-Null }; Update-SkillState })
+Update-SkillState
+
 # =============== TAB 5: update ===============
 $t5 = New-Tab '업데이트'
 $g51 = New-Ctl GroupBox 'GitHub 업데이트' 10 10 770 120
-$g51.Controls.Add((New-Ctl Label "설치된 버전: $ver" 14 28 500 22))
+$g51.Controls.Add((New-Ctl Label "설치된 버전: v$ver" 14 28 500 22))
 $btnCheck = New-Ctl Button '지금 업데이트 확인' 14 60 180 32
 $g51.Controls.Add($btnCheck); $t5.Controls.Add($g51)
 $btnCheck.Add_Click({
@@ -262,6 +272,7 @@ $btnCheck.Add_Click({
 })
 
 Update-Preview
+try { if (-not $ScreenshotDir) { [void](Sync-KitShortcut $false) } } catch {}
 
 if ($ScreenshotDir) {
     $form.Show(); [System.Windows.Forms.Application]::DoEvents()

@@ -1,15 +1,16 @@
 ﻿# Install.ps1 - installer wizard for PC_SetupKit (UTF-8 with BOM; keep the BOM).
 param([switch]$Silent, [string]$ScreenshotDir)
 $src = $PSScriptRoot
+$bundledVer = ''
+if (Test-Path (Join-Path $src 'VERSION')) { $bundledVer = (Get-Content (Join-Path $src 'VERSION') -Raw).Trim() }
 . (Join-Path $src 'Kit_Core.ps1')
 $target = Join-Path $env:LOCALAPPDATA 'PC_SetupKit'
 $script:KitDir = $target
-$shortcutName = 'PC이름짓기 및 환경조성'
 
 function Invoke-KitInstall([bool]$makeShortcut, [scriptblock]$Log) {
     New-Item -ItemType Directory $target -Force | Out-Null
     & $Log "설치 폴더: $target"
-    Get-ChildItem $src -File | Where-Object { $_.Extension -in '.ps1', '.bat' -and $_.Name -ne 'Build_Installer.ps1' } | ForEach-Object {
+    Get-ChildItem $src -File | Where-Object { ($_.Extension -in '.ps1', '.bat' -and $_.Name -ne 'Build_Installer.ps1') -or $_.Name -eq 'VERSION' } | ForEach-Object {
         $d = Join-Path $target $_.Name
         if ($_.FullName -ne $d) { Copy-Item $_.FullName $d -Force }
     }
@@ -17,9 +18,7 @@ function Invoke-KitInstall([bool]$makeShortcut, [scriptblock]$Log) {
     $old = Join-Path $env:LOCALAPPDATA 'PC_Setup'
     $cfgNew = Join-Path $target 'config.json'
     if ((Test-Path (Join-Path $old 'config.json')) -and -not (Test-Path $cfgNew)) { Copy-Item (Join-Path $old 'config.json') $cfgNew; & $Log '이전 버전 설정을 가져왔습니다.' }
-    $desk = [Environment]::GetFolderPath('Desktop')
-    Remove-Item (Join-Path $desk 'PC Setup.lnk') -Force -ErrorAction SilentlyContinue
-    if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
     foreach ($o in $script:ObsoleteFiles) { Remove-Item (Join-Path $target $o) -Force -ErrorAction SilentlyContinue }
     if ($true) {
         & $Log 'GitHub에서 최신 버전을 확인하는 중...'
@@ -29,15 +28,9 @@ function Invoke-KitInstall([bool]$makeShortcut, [scriptblock]$Log) {
         else { & $Log '최신 버전을 확인하지 못해 포함된 버전을 사용합니다.' }
     }
     if ($makeShortcut) {
-        $w = New-Object -ComObject WScript.Shell
-        $s = $w.CreateShortcut((Join-Path $desk ($shortcutName + '.lnk')))
-        $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + (Join-Path $target 'PC_SetupKit.ps1') + '"'
-        $s.WorkingDirectory = $target; $s.WindowStyle = 7
-        $s.IconLocation = "$env:SystemRoot\System32\imageres.dll,109"
-        $s.Save()
-        & $Log "바탕화면에 '$shortcutName' 바로가기를 만들었습니다."
-    }
+        $made = Sync-KitShortcut $true
+        & $Log ("바탕화면에 바로가기를 만들었습니다: " + (Split-Path $made -Leaf))
+    } else { [void](Sync-KitShortcut $false) }
     & $Log '설치가 끝났습니다.'
 }
 
@@ -51,7 +44,7 @@ function New-Ctl($type, $text, $x, $y, $w, $h) {
     $c.Location = New-Object System.Drawing.Point($x, $y); $c.Size = New-Object System.Drawing.Size($w, $h); $c.Font = $font; return $c
 }
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'PC이름짓기 및 환경조성 설치'; $form.ClientSize = New-Object System.Drawing.Size(600, 400)
+$form.Text = "PC이름짓기 및 환경조성 v$bundledVer 설치"; $form.ClientSize = New-Object System.Drawing.Size(600, 400)
 Set-KitFront $form
 $form.StartPosition = 'CenterScreen'; $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false; $form.Font = $font
 
@@ -77,7 +70,7 @@ $p4.Controls.AddRange(@($lbDone, $ckRun))
 
 $btnBack = New-Ctl Button '< 뒤로' 330 350 80 30; $btnNext = New-Ctl Button '다음 >' 416 350 80 30; $btnCancel = New-Ctl Button '취소' 506 350 80 30
 $form.Controls.AddRange(@($btnBack, $btnNext, $btnCancel)); $form.AcceptButton = $btnNext
-$pages = @($p1, $p2, $p3, $p4); $titles = '설치를 시작합니다', '설치 옵션', '설치 중', '설치 완료'
+$pages = @($p1, $p2, $p3, $p4); $titles = "설치를 시작합니다  (v$bundledVer)", '설치 옵션', '설치 중', '설치 완료'
 $script:page = 0; $script:installed = $false
 function Show-Page([int]$i) {
     $script:page = $i
