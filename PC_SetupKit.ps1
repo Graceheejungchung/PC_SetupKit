@@ -244,8 +244,8 @@ $btnRules.Add_Click({
     foreach ($t in $targets) { Add-Log $txLog4 (Add-KitClaudeRules $t) }
 })
 
-$g43 = New-Ctl GroupBox '공통 스킬: 버전 표시 · 배포 규칙 (모든 프로젝트에 적용)' 10 430 770 130
-$g43.Controls.Add((New-Ctl Label '이 PC의 Claude Code가 모든 프로젝트에서 "버전을 아이콘, 파일 이름, 창 제목, 화면에 표시하고 옛 버전을 정리하는" 규칙을 따르게 합니다.' 12 24 745 40))
+$g43 = New-Ctl GroupBox '공통 스킬: 버전 표시 · 배포 · UI 원칙 (모든 프로젝트에 적용)' 10 430 770 130
+$g43.Controls.Add((New-Ctl Label '이 PC의 Claude Code가 모든 프로젝트에서 버전 표시(아이콘, 파일 이름, 창 제목, 화면), 옛 버전 정리, 깔끔한 화면(UI) 원칙을 따르게 합니다.' 12 24 745 40))
 $lbSkill = New-Ctl Label '' 12 70 400 22; $lbSkill.Font = $bold
 $btnSkill = New-Ctl Button '설치 / 갱신' 12 94 140 30
 $g43.Controls.AddRange(@($lbSkill, $btnSkill)); $t4.Controls.Add($g43)
