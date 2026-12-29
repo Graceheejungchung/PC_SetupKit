@@ -37,22 +37,28 @@ function Invoke-KitInstall([bool]$makeShortcut, [scriptblock]$Log) {
 if ($Silent) { Invoke-KitInstall $true { param($m) Write-Host $m }; return }
 
 # ---------------- wizard ----------------
-$font = New-Object System.Drawing.Font('Malgun Gothic', 9.5)
-$big = New-Object System.Drawing.Font('Malgun Gothic', 14, [System.Drawing.FontStyle]::Bold)
+$font = New-Object System.Drawing.Font('Malgun Gothic', 10)
+$big = New-Object System.Drawing.Font('Malgun Gothic', 16, [System.Drawing.FontStyle]::Bold)
+$navy = [System.Drawing.Color]::FromArgb(22, 32, 54); $gold = [System.Drawing.Color]::FromArgb(214, 178, 94); $accent = [System.Drawing.Color]::FromArgb(0, 103, 192)
+function Set-Flat($b, [bool]$primary) {
+    $b.FlatStyle = 'Flat'; $b.Cursor = 'Hand'; $b.Font = New-Object System.Drawing.Font('Malgun Gothic', 10, [System.Drawing.FontStyle]::Bold)
+    if ($primary) { $b.BackColor = $accent; $b.ForeColor = [System.Drawing.Color]::White; $b.FlatAppearance.BorderSize = 0 }
+    else { $b.BackColor = [System.Drawing.Color]::White; $b.ForeColor = [System.Drawing.Color]::FromArgb(50, 50, 60); $b.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(190, 195, 205) }
+}
 function New-Ctl($type, $text, $x, $y, $w, $h) {
     $c = New-Object "System.Windows.Forms.$type"; if ($null -ne $text) { $c.Text = $text }
     $c.Location = New-Object System.Drawing.Point($x, $y); $c.Size = New-Object System.Drawing.Size($w, $h); $c.Font = $font; return $c
 }
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "PC이름짓기 및 환경조성 v$bundledVer 설치"; $form.ClientSize = New-Object System.Drawing.Size(600, 400)
+$form.Text = "PC이름짓기 및 환경조성 v$bundledVer 설치"; $form.ClientSize = New-Object System.Drawing.Size(640, 440)
 Set-KitFront $form
-$form.StartPosition = 'CenterScreen'; $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false; $form.Font = $font
+$form.StartPosition = 'CenterScreen'; $form.FormBorderStyle = 'FixedDialog'; $form.MaximizeBox = $false; $form.Font = $font; $form.BackColor = [System.Drawing.Color]::FromArgb(246, 247, 250)
 
-$head = New-Object System.Windows.Forms.Panel; $head.Location = New-Object System.Drawing.Point(0, 0); $head.Size = New-Object System.Drawing.Size(600, 64); $head.BackColor = [System.Drawing.Color]::White
-$lbTitle = New-Ctl Label '' 20 16 560 32; $lbTitle.Font = $big; $head.Controls.Add($lbTitle); $form.Controls.Add($head)
-$line = New-Object System.Windows.Forms.Label; $line.Location = New-Object System.Drawing.Point(0, 64); $line.Size = New-Object System.Drawing.Size(600, 2); $line.BorderStyle = 'Fixed3D'; $form.Controls.Add($line)
-
-function New-Page { $p = New-Object System.Windows.Forms.Panel; $p.Location = New-Object System.Drawing.Point(20, 80); $p.Size = New-Object System.Drawing.Size(560, 250); $p.Visible = $false; $form.Controls.Add($p); return $p }
+$head = New-Object System.Windows.Forms.Panel; $head.Location = New-Object System.Drawing.Point(0, 0); $head.Size = New-Object System.Drawing.Size(640, 84); $head.BackColor = $navy
+$lbTitle = New-Ctl Label '' 24 14 592 34; $lbTitle.Font = $big; $lbTitle.ForeColor = [System.Drawing.Color]::White; $lbTitle.BackColor = $navy
+$lbSub = New-Ctl Label "PC_SetupKit  v$bundledVer" 26 50 400 22; $lbSub.ForeColor = $gold; $lbSub.BackColor = $navy
+$head.Controls.AddRange(@($lbTitle, $lbSub)); $form.Controls.Add($head)
+function New-Page { $p = New-Object System.Windows.Forms.Panel; $p.Location = New-Object System.Drawing.Point(28, 108); $p.Size = New-Object System.Drawing.Size(584, 270); $p.Visible = $false; $form.Controls.Add($p); return $p }
 $p1 = New-Page; $p2 = New-Page; $p3 = New-Page; $p4 = New-Page
 $p1.Controls.Add((New-Ctl Label ("이 프로그램은 여러 PC를 구분하고 작업 환경을 갖추는 데 도움을 줍니다.`r`n`r`n  •  PC 이름 만들기 (연도 + CPU + RAM, 접두어/접미어 지원)`r`n  •  PC 사양을 보여주는 바탕화면 만들기`r`n  •  Claude Code 개발 환경 설치`r`n  •  GitHub 백업 점검, 자동 커밋·푸시`r`n`r`n설치를 계속하려면 [다음]을 누르세요.") 0 10 560 200))
 
@@ -61,16 +67,17 @@ $ckShort = New-Ctl CheckBox '바탕화면에 바로가기 만들기' 10 50 500 2
 $p2.Controls.Add($ckShort)
 $p2.Controls.Add((New-Ctl Label "설치 위치: $target" 10 90 540 40))
 
-$txLog = New-Ctl TextBox $null 0 30 560 190; $txLog.Multiline = $true; $txLog.ReadOnly = $true; $txLog.ScrollBars = 'Vertical'
-$bar = New-Object System.Windows.Forms.ProgressBar; $bar.Location = New-Object System.Drawing.Point(0, 4); $bar.Size = New-Object System.Drawing.Size(560, 20); $bar.Style = 'Marquee'
+$txLog = New-Ctl TextBox $null 0 34 584 210; $txLog.Multiline = $true; $txLog.ReadOnly = $true; $txLog.ScrollBars = 'Vertical'
+$bar = New-Object System.Windows.Forms.ProgressBar; $bar.Location = New-Object System.Drawing.Point(0, 4); $bar.Size = New-Object System.Drawing.Size(584, 20); $bar.Style = 'Marquee'
 $p3.Controls.AddRange(@($bar, $txLog))
 $lbDone = New-Ctl Label '' 0 10 560 60; $lbDone.Font = $big
 $ckRun = New-Ctl CheckBox '지금 PC이름짓기 및 환경조성 실행' 10 90 400 26; $ckRun.Checked = $true
 $p4.Controls.AddRange(@($lbDone, $ckRun))
 
-$btnBack = New-Ctl Button '< 뒤로' 330 350 80 30; $btnNext = New-Ctl Button '다음 >' 416 350 80 30; $btnCancel = New-Ctl Button '취소' 506 350 80 30
+$btnBack = New-Ctl Button '< 뒤로' 322 390 94 36; $btnNext = New-Ctl Button '다음 >' 422 390 100 36; $btnCancel = New-Ctl Button '취소' 528 390 84 36
+Set-Flat $btnBack $false; Set-Flat $btnNext $true; Set-Flat $btnCancel $false
 $form.Controls.AddRange(@($btnBack, $btnNext, $btnCancel)); $form.AcceptButton = $btnNext
-$pages = @($p1, $p2, $p3, $p4); $titles = "설치를 시작합니다  (v$bundledVer)", '설치 옵션', '설치 중', '설치 완료'
+$pages = @($p1, $p2, $p3, $p4); $titles = '설치를 시작합니다', '설치 옵션', '설치 중', '설치 완료'
 $script:page = 0; $script:installed = $false
 function Show-Page([int]$i) {
     $script:page = $i

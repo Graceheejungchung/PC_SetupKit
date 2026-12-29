@@ -35,7 +35,7 @@ $clues = Get-KitYearClues $info
 $form = New-Object System.Windows.Forms.Form
 $ver = Get-KitDisplayVersion
 $form.Text = "PC이름짓기 및 환경조성 v$ver"
-$form.Size = New-Object System.Drawing.Size(820, 770)
+$form.Size = New-Object System.Drawing.Size(820, 824)
 Set-KitFront $form
 Move-KitToPrimary $form
 $form.StartPosition = 'CenterScreen'; $form.Font = $font
@@ -47,13 +47,19 @@ function New-Tab($title) { $t = New-Object System.Windows.Forms.TabPage; $t.Text
 
 # =============== TAB 1: name + wallpaper ===============
 $t1 = New-Tab 'PC 이름 · 바탕화면'
-$gInfo = New-Ctl GroupBox '이 PC 정보' 10 8 770 92
-$gInfo.Controls.Add((New-Ctl Label "모델: $($info.Model)     OS: $($info.OsText)" 12 22 745 20))
-$gInfo.Controls.Add((New-Ctl Label "CPU: $($info.CpuShort)     현재 PC 이름: $($info.CurrentName)" 12 42 745 20))
-$gInfo.Controls.Add((New-Ctl Label "RAM $($info.RamGB) GB   ·   디스크 $($info.DiskText)   ·   모니터 $($info.Resolution)" 12 62 745 20))
+$gInfo = New-Ctl GroupBox "이 PC 정보  (바탕화면 표시 순서)   ·   현재 이름: $($info.CurrentName)" 10 8 770 162
+$infoRows = @(
+    @('모델', $info.Model), @('CPU', $info.CpuShort), @('RAM · 디스크', "$($info.RamGB) GB RAM   ·   $($info.DiskText)"),
+    @('그래픽', $info.GpuShort), @('OS', $info.OsText), @('IP 주소', $info.Ip), @('모니터', $info.Resolution))
+$ry = 24
+foreach ($r in $infoRows) {
+    $k = New-Ctl Label $r[0] 14 $ry 110 19; $k.ForeColor = [System.Drawing.Color]::FromArgb(110, 110, 120); $k.TextAlign = 'MiddleLeft'
+    $v = New-Ctl Label ([string]$r[1]) 130 $ry 625 19; $v.TextAlign = 'MiddleLeft'
+    $gInfo.Controls.AddRange(@($k, $v)); $ry += 19
+}
 $t1.Controls.Add($gInfo)
 
-$gYear = New-Ctl GroupBox '연도 단서 (가장 이른 날짜를 기본으로 사용합니다)' 10 106 770 118
+$gYear = New-Ctl GroupBox '연도 단서 (가장 이른 날짜를 기본으로 사용합니다)' 10 176 770 118
 $lbClues = New-Ctl ListBox $null 12 22 480 88
 foreach ($c in $clues) { [void]$lbClues.Items.Add(("{0:yyyy-MM-dd}   {1}" -f $c.Date, $c.Label)) }
 $gYear.Controls.Add($lbClues)
@@ -66,7 +72,7 @@ $gYear.Controls.Add($cbYear)
 $gYear.Controls.Add((New-Ctl Label '실제 구매 연도와 다르면 직접 입력하세요.' 510 78 250 32))
 $t1.Controls.Add($gYear)
 
-$gName = New-Ctl GroupBox '이름 만들기' 10 230 770 120
+$gName = New-Ctl GroupBox '이름 만들기' 10 300 770 120
 $gName.Controls.Add((New-Ctl Label '접두어' 12 24 80 20)); $gName.Controls.Add((New-Ctl Label '기본 이름(자동)' 172 24 140 20)); $gName.Controls.Add((New-Ctl Label '접미어' 352 24 80 20))
 $cbPrefix = New-Ctl ComboBox $null 12 46 150 24
 foreach ($p in '', 'OSC-', 'OSC') { [void]$cbPrefix.Items.Add($p) }
@@ -81,7 +87,7 @@ $lbValid = New-Ctl Label '' 462 78 300 40; $lbValid.ForeColor = [System.Drawing.
 $gName.Controls.AddRange(@($ckDirect, $txFinal, $lbValid))
 $t1.Controls.Add($gName)
 
-$gWall = New-Ctl GroupBox '바탕화면 (미리보기)' 10 364 770 190
+$gWall = New-Ctl GroupBox '바탕화면 (미리보기)' 10 434 770 190
 $gWall.Controls.Add((New-Ctl Label '상단 라벨 (예: PC 1)' 12 24 150 20))
 $txLabel = New-Ctl TextBox $null 12 46 150 24; $txLabel.Text = [string](Get-KitValue 'label' '')
 $gWall.Controls.Add($txLabel)
@@ -104,12 +110,12 @@ $pic = New-Object System.Windows.Forms.PictureBox; $pic.Location = New-Object Sy
 $pic.SizeMode = 'Zoom'; $pic.BorderStyle = 'FixedSingle'; $gWall.Controls.Add($pic)
 $t1.Controls.Add($gWall)
 
-$btnRename = New-Ctl Button '이름 변경 적용 (관리자 권한)' 10 566 250 36
-$btnWall   = New-Ctl Button '바탕화면 적용' 270 566 160 36
-$btnBoth   = New-Ctl Button '둘 다 적용' 440 566 160 36
+$btnRename = New-Ctl Button '이름 변경 적용 (관리자 권한)' 10 636 250 36
+$btnWall   = New-Ctl Button '바탕화면 적용' 270 636 160 36
+$btnBoth   = New-Ctl Button '둘 다 적용' 440 636 160 36
 $btnRename.Font = $bold; $btnWall.Font = $bold; $btnBoth.Font = $bold
 $t1.Controls.AddRange(@($btnRename, $btnWall, $btnBoth))
-$txLog1 = New-Ctl TextBox $null 10 608 770 60; $txLog1.Multiline = $true; $txLog1.ReadOnly = $true; $txLog1.ScrollBars = 'Vertical'
+$txLog1 = New-Ctl TextBox $null 10 678 770 44; $txLog1.Multiline = $true; $txLog1.ReadOnly = $true; $txLog1.ScrollBars = 'Vertical'
 $t1.Controls.Add($txLog1)
 
 function Get-FinalName {
