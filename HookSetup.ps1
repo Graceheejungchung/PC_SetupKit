@@ -23,7 +23,7 @@ if (-not $Remove) {
     $stop += $entry
 }
 if ($cfg.hooks.PSObject.Properties['Stop']) { $cfg.hooks.Stop = $stop } else { $cfg.hooks | Add-Member -NotePropertyName Stop -NotePropertyValue $stop }
-$cfg | ConvertTo-Json -Depth 12 | Set-Content $settings -Encoding UTF8
+[IO.File]::WriteAllText($settings, ($cfg | ConvertTo-Json -Depth 12), (New-Object System.Text.UTF8Encoding($false)))
 if ($Remove) { Write-Host "  Auto commit+push hook removed." }
 else {
     Write-Host "  Auto commit+push hook installed (settings: $settings)."

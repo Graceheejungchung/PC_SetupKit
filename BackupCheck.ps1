@@ -13,7 +13,7 @@ $cfg | Add-Member -NotePropertyName workRoot -NotePropertyValue $root -Force
 try { $cfg | ConvertTo-Json | Set-Content $cfgPath -Encoding ASCII } catch {}
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host "  git not found. Install it from the dev environment menu."; return }
-$secret = '(^|/)\.env($|\.)|\.pem$|\.pfx$|\.key$|id_rsa|credential|secret|token|service-account'
+$secret = '(^|[\s/])\.env($|\.)|\.pem$|\.pfx$|\.key$|id_rsa|credential|secret|token|service-account'
 Write-Host "  Scanning $root (up to 4 levels deep) ..."
 $repos = Get-ChildItem -Path $root -Directory -Recurse -Depth 4 -Force -Filter .git -ErrorAction SilentlyContinue | ForEach-Object { $_.Parent.FullName }
 if (-not $repos) { Write-Host "  No git repositories found."; return }

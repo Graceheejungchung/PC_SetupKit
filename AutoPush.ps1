@@ -7,7 +7,7 @@ try {
     $branch = (git -C $top rev-parse --abbrev-ref HEAD 2>$null)
     if (-not $branch -or $branch -in 'main', 'master', 'HEAD') { exit 0 }
     if (-not (git -C $top remote 2>$null)) { exit 0 }
-    $secret = '(^|/)\.env($|\.)|\.pem$|\.pfx$|\.key$|id_rsa|credential|secret|token|service-account'
+    $secret = '(^|[\s/])\.env($|\.)|\.pem$|\.pfx$|\.key$|id_rsa|credential|secret|token|service-account'
     $changes = @(git -C $top status --porcelain 2>$null)
     if ($changes.Count -gt 0) {
         $bad = $changes | Where-Object { $_ -match $secret }
