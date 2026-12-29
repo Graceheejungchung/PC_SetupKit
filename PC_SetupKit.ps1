@@ -13,6 +13,7 @@ if (-not $ScreenshotDir) {
     $script:splash = Show-KitSplash '시작하는 중입니다...'
 }
 trap {
+    if ($script:splash) { $script:splash.Close() }
     try { [IO.File]::AppendAllText((Join-Path $PSScriptRoot 'error.log'), ("{0} {1}`r`n" -f (Get-Date), ($_ | Out-String))) } catch {}
     $MB.Show("오류가 발생했습니다.`r`n$($_.Exception.Message)`r`n`r`n(기록: $(Join-Path $PSScriptRoot 'error.log'))", 'PC_SetupKit', 'OK', 'Error') | Out-Null
     break
