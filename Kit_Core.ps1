@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 public class KitNative {
     [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int SystemParametersInfo(int a, int b, string c, int d);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
 }
 "@
 }
@@ -22,6 +24,22 @@ $MB | Add-Member -MemberType ScriptMethod -Name Show -Value {
     $o.TopMost = $true; $o.ShowInTaskbar = $false; $o.StartPosition = 'CenterScreen'; $o.Size = New-Object System.Drawing.Size(1, 1)
     $o.Show(); $o.Activate()
     try { return [System.Windows.Forms.MessageBox]::Show($o, $text, $title, $buttons, $icon) } finally { $o.Dispose() }
+}
+function Show-KitSplash([string]$text) {
+    $f = New-Object System.Windows.Forms.Form
+    $f.FormBorderStyle = 'None'; $f.StartPosition = 'Manual'; $f.TopMost = $true; $f.ShowInTaskbar = $false
+    $f.Size = New-Object System.Drawing.Size(320, 90); $f.BackColor = [System.Drawing.Color]::FromArgb(22, 32, 54)
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $f.Location = New-Object System.Drawing.Point(($wa.Left + ($wa.Width - 320) / 2), ($wa.Top + ($wa.Height - 90) / 2))
+    $l = New-Object System.Windows.Forms.Label; $l.Text = $text; $l.Dock = 'Fill'; $l.TextAlign = 'MiddleCenter'
+    $l.ForeColor = [System.Drawing.Color]::White; $l.Font = New-Object System.Drawing.Font('Malgun Gothic', 11)
+    $f.Controls.Add($l); $f.Show(); [System.Windows.Forms.Application]::DoEvents()
+    return $f
+}
+function Move-KitToPrimary($form) {
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $form.StartPosition = 'Manual'
+    $form.Location = New-Object System.Drawing.Point([math]::Max($wa.Left, $wa.Left + ($wa.Width - $form.Width) / 2), [math]::Max($wa.Top, $wa.Top + ($wa.Height - $form.Height) / 2))
 }
 function Set-KitFront($form) {
     $form.Add_Shown({ param($sender, $e) $sender.TopMost = $true; $sender.Activate(); $sender.TopMost = $false })
