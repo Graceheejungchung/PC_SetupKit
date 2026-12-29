@@ -1,10 +1,10 @@
-# Build_Installer.ps1 - builds PC_Setup_Installer.exe (self-extracting, uses Windows IExpress).
+# Build_Installer.ps1 - builds PC_SetupKit_Installer.exe (self-extracting, uses Windows IExpress).
 # Run on Windows from the repo folder:  powershell -ExecutionPolicy Bypass -File Build_Installer.ps1
 # Keep this file ASCII only.
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
-$out = Join-Path $src 'PC_Setup_Installer.exe'
-$files = 'Install.bat', 'Install.ps1', 'PC_Setup.bat', 'PC_Setup.ps1', 'Update.ps1'
+$out = Join-Path $src 'PC_SetupKit_Installer.exe'
+$files = 'Install.bat', 'Install.ps1', 'PC_SetupKit.bat', 'PC_SetupKit.ps1', 'PC_Setup.ps1', 'DevSetup.ps1', 'Update.ps1'
 $sed = Join-Path $env:TEMP 'pcsetup_build.sed'
 
 $fileStrings = @(); $fileList = @()
@@ -22,7 +22,7 @@ $lines = @(
     ('FILE_COUNT=' + $files.Count),
     'SourceFiles=SourceFiles',
     '[Strings]',
-    "TargetName=$out", 'FriendlyName=PC Setup Installer', 'AppLaunched=cmd /c Install.bat'
+    "TargetName=$out", 'FriendlyName=PC_SetupKit Installer', 'AppLaunched=cmd /c Install.bat'
 ) + $fileStrings + @(
     '[SourceFiles]', "SourceFiles0=$src\", '[SourceFiles0]'
 ) + $fileList

@@ -1,4 +1,4 @@
-# PC Setup (PC 이름 + 사양 바탕화면)
+# PC_SetupKit (PC이름짓기 및 환경조성)
 
 여러 PC를 구분하기 위한 도구입니다.
 
@@ -7,16 +7,19 @@
 
 ## 설치 (권장)
 
-1. [Releases](../../releases/latest)에서 **`PC_Setup_Installer.exe`**를 내려받아 실행합니다.
+1. [Releases](../../releases/latest)에서 **`PC_SetupKit_Installer.exe`**를 내려받아 실행합니다.
    (Windows가 "알 수 없는 게시자" 경고를 띄우면 **추가 정보 > 실행**을 누르세요. 서명되지 않은 파일이라 나오는 경고입니다.)
 2. 업데이트 방식을 고릅니다: 매번 묻기(기본) / 자동 업데이트 / 안 함
-3. 바탕화면에 `PC Setup` 바로가기가 생깁니다. 이후에는 바로가기만 실행하세요.
+3. 바탕화면에 `PC이름짓기 및 환경조성` 바로가기가 생깁니다. 이후에는 바로가기만 실행하세요.
 
-실행할 때마다 GitHub의 최신 **Release**(없으면 `main`의 최신 커밋)를 확인하고, 새 버전이 있으면 설정에 따라 업데이트합니다. 인터넷이 없으면 조용히 건너뜁니다. 업데이트 방식은 `%LOCALAPPDATA%\PC_Setup\config.json`의 `update` 값(`ask`/`auto`/`off`)으로 바꿀 수 있습니다.
+실행할 때마다 GitHub의 최신 **Release**(없으면 `main`의 최신 커밋)를 확인하고, 새 버전이 있으면 설정에 따라 업데이트합니다. 인터넷이 없으면 조용히 건너뜁니다. 업데이트 방식은 `%LOCALAPPDATA%\PC_SetupKit\config.json`의 `update` 값(`ask`/`auto`/`off`)으로 바꿀 수 있습니다.
 
 ## 사용법
 
-1. `PC Setup` 바로가기(또는 `PC_Setup.bat`)를 실행합니다.
+1. `PC이름짓기 및 환경조성` 바로가기(또는 `PC_SetupKit.bat`)를 실행하고 메뉴에서 고릅니다.
+   - `1` PC 이름 + 바탕화면
+   - `2` 개발 환경 설치 (Git, GitHub CLI, Node.js, Python, VS Code, Claude Code). 이미 설치된 것은 건너뜁니다.
+   - `3` 둘 다
 2. 새 이름을 확인하고, 필요하면 연도(2자리)와 번호(`-2` 등)를 입력합니다.
 3. 이름을 바꿀 때 관리자 권한 창이 한 번 뜹니다. 변경은 재부팅 후 적용됩니다.
 
@@ -41,4 +44,4 @@
 
 ## 개발자용: 설치 파일 만들기
 
-Windows에서 `Build_Installer.ps1`을 실행하면 `PC_Setup_Installer.exe`가 만들어집니다. 새 Release를 만들 때 이 파일을 함께 첨부하세요.
+Windows에서 `Build_Installer.ps1`을 실행하면 `PC_SetupKit_Installer.exe`가 만들어집니다. 새 Release를 만들 때 이 파일을 함께 첨부하세요.
