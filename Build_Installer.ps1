@@ -22,7 +22,7 @@ $lines = @(
     ('FILE_COUNT=' + $files.Count),
     'SourceFiles=SourceFiles',
     '[Strings]',
-    "TargetName=$out", 'FriendlyName=PC_SetupKit Installer', 'AppLaunched=cmd /c Install.bat',
+    "TargetName=$out", 'FriendlyName=PC_SetupKit Installer', 'AppLaunched=cmd /c .\Install.bat',
     'InstallPrompt=', 'DisplayLicense=', 'FinishMessage=', 'PostInstallCmd=<None>', 'AdminQuietInstCmd=', 'UserQuietInstCmd='
 ) + $fileStrings + @(
     '[SourceFiles]', "SourceFiles0=$src\", '[SourceFiles0]'
