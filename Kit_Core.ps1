@@ -241,13 +241,14 @@ function Test-DevTool($t) {
     if ($t.cmd -eq 'code' -and (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\Code.exe'))) { return $true }
     return $false
 }
-function Install-DevTool($t) {
+function Install-DevTool($t, [scriptblock]$OnTick) {
     if ($t.id) {
         $proc = Start-Process winget -PassThru -WindowStyle Hidden -ArgumentList 'install', '--id', $t.id, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements'
     } else {
         $proc = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', 'irm https://claude.ai/install.ps1 | iex'
     }
-    while (-not $proc.HasExited) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 200 }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $proc.HasExited) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 200; if ($OnTick) { & $OnTick $sw.Elapsed } }
     return $proc.ExitCode
 }
 
